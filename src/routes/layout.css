@@ -1,0 +1,136 @@
+@import 'tailwindcss';
+
+@layer base {
+	:root {
+		--font-display: 'Playfair Display', Georgia, serif;
+		--font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+	}
+
+	body {
+		font-family: var(--font-sans);
+	}
+
+	h1, h2, h3, .font-display {
+		font-family: var(--font-display);
+	}
+}
+
+/* Optimized GPU-accelerated snowfall */
+@keyframes snowfall {
+	0% {
+		transform: translate3d(0, -10vh, 0);
+		opacity: 0;
+	}
+	10% {
+		opacity: var(--flake-opacity, 0.8);
+	}
+	90% {
+		opacity: var(--flake-opacity, 0.8);
+	}
+	100% {
+		transform: translate3d(var(--flake-drift, 24px), 108vh, 0);
+		opacity: 0;
+	}
+}
+
+.snowflake {
+	position: fixed;
+	top: -5vh;
+	left: var(--flake-left, 50%);
+	width: var(--flake-size, 6px);
+	height: var(--flake-size, 6px);
+	border-radius: 9999px;
+	background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.25) 70%, transparent 100%);
+	pointer-events: none;
+	will-change: transform, opacity;
+	animation: snowfall var(--flake-duration, 12s) linear var(--flake-delay, 0s) infinite;
+}
+
+/* Santa Claus & Reindeer sleigh flight across the sky */
+@keyframes santa-fly {
+	0% {
+		transform: translate3d(-28vw, 6vh, 0) scale(0.92);
+		opacity: 0;
+	}
+	5% {
+		opacity: 1;
+	}
+	25% {
+		transform: translate3d(25vw, 2vh, 0) scale(1);
+	}
+	50% {
+		transform: translate3d(70vw, 5vh, 0) scale(0.98);
+	}
+	70% {
+		transform: translate3d(118vw, 1vh, 0) scale(0.92);
+		opacity: 1;
+	}
+	72%, 100% {
+		transform: translate3d(125vw, 1vh, 0);
+		opacity: 0;
+	}
+}
+
+.santa-sleigh {
+	position: fixed;
+	top: 10%;
+	left: 0;
+	z-index: 15;
+	pointer-events: none;
+	will-change: transform, opacity;
+	animation: santa-fly 26s ease-in-out 2s infinite;
+}
+
+/* Twinkling Christmas lights */
+@keyframes twinkle {
+	0%, 100% {
+		opacity: 0.45;
+		transform: scale(0.92);
+	}
+	50% {
+		opacity: 1;
+		transform: scale(1.12);
+	}
+}
+
+.light-twinkle {
+	animation: twinkle var(--twinkle-duration, 2.6s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+
+/* Smooth entrance animation */
+@keyframes fade-up {
+	from {
+		opacity: 0;
+		transform: translate3d(0, 18px, 0);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(0, 0, 0);
+	}
+}
+
+.animate-fade-up {
+	animation: fade-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Glassmorphism card */
+.glass-card {
+	background: linear-gradient(145deg, rgba(10, 35, 25, 0.72), rgba(7, 22, 16, 0.84));
+	backdrop-filter: blur(16px);
+	-webkit-backdrop-filter: blur(16px);
+	border: 1px solid rgba(251, 191, 36, 0.22);
+	box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Respect reduced motion accessibility preference */
+@media (prefers-reduced-motion: reduce) {
+	.snowflake,
+	.santa-sleigh,
+	.light-twinkle,
+	.animate-fade-up {
+		animation: none !important;
+	}
+	.santa-sleigh {
+		display: none;
+	}
+}

@@ -8,6 +8,20 @@ function sanitizeText(input: unknown, maxLength: number): string {
 	return input.trim().slice(0, maxLength);
 }
 
+function sanitizePhotoUrl(input: unknown): string {
+	if (typeof input !== 'string') return '';
+	const trimmed = input.trim();
+	if (!trimmed) return '';
+	// Allow safe base64 image data URLs (up to ~1.5MB) or https URLs
+	if (trimmed.startsWith('data:image/') && trimmed.length <= 2_000_000) {
+		return trimmed;
+	}
+	if (trimmed.startsWith('https://') && trimmed.length <= 1000) {
+		return trimmed;
+	}
+	return '';
+}
+
 export const POST: RequestHandler = async ({ request }) => {
 	try {
 		// 1. Check One-Day Event Mode status
@@ -28,6 +42,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		const serviceRating = Number(body.service_rating);
 		const reviewMessage = sanitizeText(body.review_message, 2000);
 		const suggestions = sanitizeText(body.suggestions, 2000);
+		const photoUrl = sanitizePhotoUrl(body.photo_url);
 
 		// 3. Validate text & rating fields
 		if (!visitorName) {
@@ -59,6 +74,8 @@ export const POST: RequestHandler = async ({ request }) => {
 			service_rating: serviceRating,
 			review_message: reviewMessage,
 			suggestions,
+			...(photoUrl ? { photo_url: photoUrl } : {}),
+			status: 'pending',
 			created_at: new Date().toISOString()
 		});
 

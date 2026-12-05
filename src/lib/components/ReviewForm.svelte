@@ -1,11 +1,15 @@
 <script lang="ts">
 	import StarRating from './StarRating.svelte';
+	import { langStore, translations } from '$lib/i18n/translations.svelte';
+	import { playClickSound, playGiftOpenSound, playSuccessFanfare } from '$lib/utils/sound';
 
 	interface Props {
-		onBack: () => void;
+		onBack?: () => void;
 	}
 
 	let { onBack }: Props = $props();
+
+	const t = $derived(translations[langStore.current]);
 
 	let visitorName = $state('');
 	let overallRating = $state(0);
@@ -13,45 +17,98 @@
 	let serviceRating = $state(0);
 	let reviewMessage = $state('');
 	let suggestions = $state('');
+	let photoDataUrl = $state('');
+	let photoName = $state('');
+	let isDragging = $state(false);
+	let uploadProgress = $state(0);
 
-	let errorMessage = $state('');
 	let isSubmitting = $state(false);
-	let isSubmitted = $state(false);
+	let errorMessage = $state('');
+	let submitted = $state(false);
+	let keepsakeOpened = $state(false);
 
-	function resetForm() {
-		visitorName = '';
-		overallRating = 0;
-		staffRating = 0;
-		serviceRating = 0;
-		reviewMessage = '';
-		suggestions = '';
+	function processImageFile(file: File) {
+		if (!file.type.startsWith('image/')) {
+			errorMessage = t.review.errInvalidFile;
+			return;
+		}
+		if (file.size > 6 * 1024 * 1024) {
+			errorMessage = t.review.errFileSize;
+			return;
+		}
+
 		errorMessage = '';
-		isSubmitted = false;
+		photoName = file.name;
+		uploadProgress = 30;
+
+		const reader = new FileReader();
+		reader.onload = () => {
+			const img = new Image();
+			img.onload = () => {
+				const maxDim = 960;
+				let { width, height } = img;
+				if (width > maxDim || height > maxDim) {
+					const ratio = Math.min(maxDim / width, maxDim / height);
+					width = Math.round(width * ratio);
+					height = Math.round(height * ratio);
+				}
+
+				const canvas = document.createElement('canvas');
+				canvas.width = width;
+				canvas.height = height;
+				const ctx = canvas.getContext('2d');
+				if (ctx) {
+					ctx.drawImage(img, 0, 0, width, height);
+					photoDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+					uploadProgress = 100;
+				}
+			};
+			img.src = String(reader.result);
+		};
+		reader.readAsDataURL(file);
 	}
 
-	async function handleSubmit(event: SubmitEvent) {
-		event.preventDefault();
-		if (isSubmitting) return;
+	function handleFileInput(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (file) processImageFile(file);
+	}
 
+	function handleDrop(e: DragEvent) {
+		e.preventDefault();
+		isDragging = false;
+		const file = e.dataTransfer?.files?.[0];
+		if (file) processImageFile(file);
+	}
+
+	function clearPhoto() {
+		photoDataUrl = '';
+		photoName = '';
+		uploadProgress = 0;
+	}
+
+	async function handleSubmit(e: SubmitEvent) {
+		e.preventDefault();
 		errorMessage = '';
 
 		if (!visitorName.trim()) {
-			errorMessage = 'Please enter your name.';
+			errorMessage = t.review.errName;
 			return;
 		}
-		if (overallRating < 1 || staffRating < 1 || serviceRating < 1) {
-			errorMessage = 'Please select a star rating (1–5) for all three rating categories.';
+		if (!overallRating || !staffRating || !serviceRating) {
+			errorMessage = t.review.errRatings;
 			return;
 		}
 		if (reviewMessage.trim().length < 3) {
-			errorMessage = 'Please share a brief review message about your experience.';
+			errorMessage = t.review.errMessage;
 			return;
 		}
 
 		isSubmitting = true;
+		playClickSound();
 
 		try {
-			const response = await fetch('/api/reviews', {
+			const res = await fetch('/api/reviews', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
@@ -60,147 +117,242 @@
 					staff_rating: staffRating,
 					service_rating: serviceRating,
 					review_message: reviewMessage.trim(),
-					suggestions: suggestions.trim()
+					suggestions: suggestions.trim(),
+					...(photoDataUrl ? { photo_url: photoDataUrl } : {})
 				})
-			}).catch(() => {
-				throw new Error('Network error. Please check your connection and try again.');
 			});
 
-			if (!response.ok) {
-				const data = await response.json().catch(() => ({}));
-				throw new Error(data.error || 'Submission failed. Please try again.');
+			const data = await res.json();
+			if (!res.ok) {
+				errorMessage = data.error ?? t.review.errFallback;
+				return;
 			}
 
-			isSubmitted = true;
-		} catch (err) {
-			errorMessage = err instanceof Error ? err.message : 'Failed to submit review.';
+			submitted = true;
+			playSuccessFanfare();
+		} catch {
+			errorMessage = t.review.errNetwork;
 		} finally {
 			isSubmitting = false;
 		}
 	}
+
+	function resetForm() {
+		visitorName = '';
+		overallRating = 0;
+		staffRating = 0;
+		serviceRating = 0;
+		reviewMessage = '';
+		suggestions = '';
+		clearPhoto();
+		submitted = false;
+		keepsakeOpened = false;
+	}
 </script>
 
-{#if isSubmitted}
-	<!-- Christmas Success Screen -->
-	<div class="glass-card animate-fade-up mx-auto max-w-lg rounded-3xl p-8 text-center sm:p-10">
-		<div class="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-amber-400/25 to-red-600/25 ring-2 ring-amber-300/50">
-			<svg class="h-11 w-11 text-amber-300 light-twinkle" viewBox="0 0 24 24" fill="currentColor">
-				<path d="M12 2l2.4 6.6L21 9.3l-5 4.4 1.5 6.8L12 17l-5.5 3.5L8 13.7 3 9.3l6.6-.7L12 2z" />
-			</svg>
-		</div>
-
-		<h2 class="font-display text-3xl font-bold text-amber-200 sm:text-4xl">Thank You!</h2>
-		<p class="mt-3 text-base text-emerald-100/90 sm:text-lg">
-			Your feedback means a lot to us.
-		</p>
-		<p class="mt-2 text-sm text-emerald-200/70">
-			Wishing you a joyful and blessed Christmas season!
-		</p>
-
-		<div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-			<button
-				type="button"
-				onclick={() => {
-					resetForm();
-					onBack();
-				}}
-				class="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 px-7 py-3 text-sm font-semibold text-emerald-950 shadow-lg shadow-amber-500/25 transition hover:from-amber-300 hover:to-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-			>
-				Return to Homepage
-			</button>
-		</div>
-	</div>
-{:else}
-	<div class="glass-card animate-fade-up mx-auto w-full max-w-2xl rounded-3xl p-6 sm:p-8">
-		<div class="mb-6 flex items-center justify-between border-b border-amber-300/15 pb-4">
-			<div>
-				<h2 class="font-display text-2xl font-bold text-amber-200 sm:text-3xl">
-					Share Your Experience
-				</h2>
-				<p class="mt-1 text-xs text-emerald-200/75 sm:text-sm">
-					Pannipitiya Team • Christmas Visitor Experience
-				</p>
+<div class="surface-glass animate-fade-up mx-auto w-full max-w-2xl rounded-3xl p-6 sm:p-10">
+	{#if submitted}
+		<div class="py-4 text-center">
+			<div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#e6c373]/45 bg-[#e6c373]/10">
+				<svg class="h-6 w-6 text-[#e6c373]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+					<path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+				</svg>
 			</div>
-			<button
-				type="button"
-				onclick={onBack}
-				class="rounded-full border border-emerald-200/20 px-3.5 py-1.5 text-xs font-medium text-emerald-100 transition hover:border-amber-300/40 hover:bg-white/5"
-			>
-				← Back
-			</button>
+
+			<p class="text-[10px] font-semibold tracking-[0.34em] text-[#e6c373] uppercase">
+				{t.review.confirmedEyebrow}
+			</p>
+			<h2 class="font-display mt-2.5 text-3xl font-semibold text-[#fbf6ee] sm:text-4xl">
+				{t.review.thankYouPrefix} {visitorName}
+			</h2>
+			<p class="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#fbf6ee]/75">
+				{t.review.confirmedBody}
+			</p>
+
+			<div class="surface-glass-subtle mx-auto mt-7 max-w-md rounded-2xl p-5">
+				{#if !keepsakeOpened}
+					<p class="text-[10px] font-semibold tracking-[0.28em] text-[#e6c373] uppercase">
+						{t.review.gratitudeEyebrow}
+					</p>
+					<button
+						type="button"
+						onclick={() => {
+							keepsakeOpened = true;
+							playGiftOpenSound();
+						}}
+						class="btn btn-md btn-secondary mt-4 w-full"
+					>
+						{t.review.revealNoteBtn}
+					</button>
+				{:else}
+					<p class="font-editorial text-lg leading-relaxed text-[#fbf6ee] sm:text-xl">
+						“{t.review.holidayNotePrefix} {visitorName}.”
+					</p>
+					<p class="mt-3 text-[11px] font-medium tracking-widest text-[#e6c373] uppercase">
+						{t.brand}
+					</p>
+				{/if}
+			</div>
+
+			<div class="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+				<button
+					type="button"
+					onclick={resetForm}
+					class="btn btn-md btn-secondary w-full sm:w-auto"
+				>
+					{t.review.submitAnother}
+				</button>
+				{#if onBack}
+					<button
+						type="button"
+						onclick={onBack}
+						class="btn btn-md btn-primary w-full sm:w-auto"
+					>
+						{t.review.returnHome}
+					</button>
+				{/if}
+			</div>
+		</div>
+	{:else}
+		<div class="mb-6 flex items-start justify-between gap-4 border-b border-[#e6c373]/15 pb-5">
+			<div>
+				<p class="text-[10px] font-semibold tracking-[0.34em] text-[#e6c373] uppercase">
+					{t.review.eyebrow}
+				</p>
+				<h2 class="font-display mt-1.5 text-2xl font-semibold text-[#fbf6ee] sm:text-3xl">
+					{t.review.heading}
+				</h2>
+			</div>
+			{#if onBack}
+				<button
+					type="button"
+					onclick={onBack}
+					class="btn btn-sm btn-ghost shrink-0"
+				>
+					{t.review.back}
+				</button>
+			{/if}
 		</div>
 
 		{#if errorMessage}
-			<div
-				role="alert"
-				class="mb-5 rounded-xl border border-red-400/40 bg-red-950/60 px-4 py-3 text-sm text-red-200"
-			>
+			<div class="mb-5 rounded-xl border border-rose-400/40 bg-rose-950/60 px-4 py-3 text-xs text-rose-200" role="alert">
 				{errorMessage}
 			</div>
 		{/if}
 
-		<form onsubmit={handleSubmit} class="space-y-5" novalidate>
-			<!-- 1. Visitor Name -->
+		<form onsubmit={handleSubmit} class="space-y-5">
 			<div>
-				<label for="visitor_name" class="block text-sm font-medium text-amber-100">
-					Visitor Name <span class="text-red-400">*</span>
+				<label for="visitor_name" class="block text-xs font-semibold tracking-[0.18em] text-[#e6c373] uppercase">
+					{t.review.nameLabel} <span class="text-rose-400">*</span>
 				</label>
 				<input
 					id="visitor_name"
 					type="text"
 					bind:value={visitorName}
-					maxlength="120"
+					maxlength={120}
 					required
-					placeholder="Enter your name"
-					class="mt-1.5 w-full rounded-xl border border-emerald-200/20 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-emerald-200/40 transition focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
+					placeholder={t.review.namePlaceholder}
+					class="mt-2 w-full rounded-xl border border-[#e6c373]/25 bg-black/30 px-4 py-3 text-sm text-[#fbf6ee] placeholder-[#fbf6ee]/35 focus:border-[#e6c373] focus:outline-none"
 				/>
 			</div>
 
-			<!-- 2, 3, 4. Star Ratings -->
-			<div class="grid gap-4 rounded-2xl border border-amber-300/15 bg-black/20 p-4 sm:grid-cols-1">
-				<StarRating label="Overall Experience Rating" bind:value={overallRating} />
-				<StarRating label="Staff Friendliness Rating" bind:value={staffRating} />
-				<StarRating label="Service Quality Rating" bind:value={serviceRating} />
+			<div class="surface-glass-subtle space-y-5 rounded-2xl p-5">
+				<StarRating label={t.review.overallLabel} bind:value={overallRating} />
+				{#if overallRating > 0 && t.review.ratingNotes[overallRating]}
+					<p class="text-xs text-[#e6c373]/90">{t.review.ratingNotes[overallRating]}</p>
+				{/if}
+				<StarRating label={t.review.staffLabel} bind:value={staffRating} />
+				<StarRating label={t.review.serviceLabel} bind:value={serviceRating} />
 			</div>
 
-			<!-- 5. Review Message -->
 			<div>
-				<label for="review_message" class="block text-sm font-medium text-amber-100">
-					Review Message <span class="text-red-400">*</span>
+				<label for="review_message" class="block text-xs font-semibold tracking-[0.18em] text-[#e6c373] uppercase">
+					{t.review.messageLabel} <span class="text-rose-400">*</span>
 				</label>
 				<textarea
 					id="review_message"
-					rows="3"
+					rows={4}
 					bind:value={reviewMessage}
-					maxlength="2000"
+					maxlength={2000}
 					required
-					placeholder="Tell us what you enjoyed most about your visit..."
-					class="mt-1.5 w-full rounded-xl border border-emerald-200/20 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-emerald-200/40 transition focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
+					placeholder={t.review.messagePlaceholder}
+					class="mt-2 w-full rounded-xl border border-[#e6c373]/25 bg-black/30 px-4 py-3 text-sm text-[#fbf6ee] placeholder-[#fbf6ee]/35 focus:border-[#e6c373] focus:outline-none"
 				></textarea>
 			</div>
 
-			<!-- 6. Suggestions for Improvement -->
 			<div>
-				<label for="suggestions" class="block text-sm font-medium text-amber-100">
-					Suggestions for Improvement <span class="text-xs font-normal text-emerald-200/70">(Optional)</span>
+				<span class="block text-xs font-semibold tracking-[0.18em] text-[#e6c373] uppercase">
+					{t.review.photoLabel} <span class="font-normal text-[#fbf6ee]/45 normal-case">{t.review.photoHint}</span>
+				</span>
+
+				{#if !photoDataUrl}
+					<div
+						role="region"
+						aria-label="Photo upload dropzone"
+						ondragover={(e) => {
+							e.preventDefault();
+							isDragging = true;
+						}}
+						ondragleave={() => (isDragging = false)}
+						ondrop={handleDrop}
+						class="mt-2 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-6 text-center transition {isDragging ? 'border-[#e6c373] bg-[#e6c373]/10' : 'border-[#e6c373]/25 bg-black/25 hover:border-[#e6c373]/50'}"
+					>
+						<p class="text-xs text-[#fbf6ee]/75">
+							{t.review.dropPrompt}
+							<label class="cursor-pointer font-semibold text-[#e6c373] underline underline-offset-4 hover:text-[#f5deb3]">
+								{t.review.chooseFile}
+								<input type="file" accept="image/*" onchange={handleFileInput} class="hidden" />
+							</label>
+						</p>
+						<p class="mt-1.5 text-[11px] text-[#fbf6ee]/45">{t.review.fileLimit}</p>
+					</div>
+				{:else}
+					<div class="surface-glass-subtle mt-2 rounded-2xl p-3.5">
+						<div class="flex items-center gap-4">
+							<img src={photoDataUrl} alt="Preview" class="h-16 w-16 rounded-xl object-cover border border-[#e6c373]/30" />
+							<div class="min-w-0 flex-1">
+								<p class="truncate text-xs font-medium text-[#fbf6ee]">{photoName}</p>
+								<div class="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
+									<div
+										class="h-full rounded-full bg-[#e6c373] transition-all duration-300"
+										style="width: {uploadProgress}%"
+									></div>
+								</div>
+								<p class="mt-1.5 text-[11px] text-[#e6c373]">{t.review.readyUpload}</p>
+							</div>
+							<button
+								type="button"
+								onclick={clearPhoto}
+								class="btn btn-sm btn-ghost shrink-0"
+							>
+								{t.review.removePhoto}
+							</button>
+						</div>
+					</div>
+				{/if}
+			</div>
+
+			<div>
+				<label for="suggestions" class="block text-xs font-semibold tracking-[0.18em] text-[#e6c373] uppercase">
+					{t.review.suggestionsLabel} <span class="font-normal text-[#fbf6ee]/45 normal-case">{t.review.suggestionsOptional}</span>
 				</label>
 				<textarea
 					id="suggestions"
-					rows="2"
+					rows={2}
 					bind:value={suggestions}
-					maxlength="2000"
-					placeholder="Any ideas to make future events even better?"
-					class="mt-1.5 w-full rounded-xl border border-emerald-200/20 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-emerald-200/40 transition focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
+					maxlength={2000}
+					placeholder={t.review.suggestionsPlaceholder}
+					class="mt-2 w-full rounded-xl border border-[#e6c373]/25 bg-black/30 px-4 py-3 text-sm text-[#fbf6ee] placeholder-[#fbf6ee]/35 focus:border-[#e6c373] focus:outline-none"
 				></textarea>
 			</div>
 
 			<button
 				type="submit"
 				disabled={isSubmitting}
-				class="w-full rounded-full bg-gradient-to-r from-red-700 via-red-600 to-amber-500 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-red-900/40 transition hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:cursor-not-allowed disabled:opacity-60 sm:text-base"
+				class="btn btn-lg btn-primary w-full"
 			>
-				{isSubmitting ? 'Submitting...' : 'Submit Christmas Review'}
+				{isSubmitting ? t.review.submittingBtn : t.review.submitBtn}
 			</button>
 		</form>
-	</div>
-{/if}
+	{/if}
+</div>

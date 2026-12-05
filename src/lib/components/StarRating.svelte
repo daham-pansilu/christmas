@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { langStore, translations } from '$lib/i18n/translations.svelte';
+
 	interface Props {
 		label: string;
 		value: number;
@@ -9,7 +11,7 @@
 	let { label, value = $bindable(0), required = true, onchange }: Props = $props();
 	let hovered = $state(0);
 
-	const ratingLabels = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
+	const ratingLabels = $derived(translations[langStore.current].review.ratingLabels);
 
 	function selectRating(star: number) {
 		value = star;
@@ -51,7 +53,7 @@
 				<svg
 					class="h-7 w-7 transition-colors duration-150 sm:h-8 sm:w-8 {active
 						? 'fill-amber-400 text-amber-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.5)]'
-						: 'fill-transparent text-emerald-200/40 group-hover:text-amber-200/70'}"
+						: 'fill-transparent text-rose-200/40 group-hover:text-amber-200/70'}"
 					viewBox="0 0 24 24"
 					stroke="currentColor"
 					stroke-width="1.6"

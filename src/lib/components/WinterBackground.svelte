@@ -1,221 +1,211 @@
 <script lang="ts">
-	// Deterministic lightweight snowflake configuration (32 flakes for smooth 60fps on mobile & laptops)
-	const snowflakes = Array.from({ length: 32 }, (_, i) => ({
+	const snowflakes = Array.from({ length: 26 }, (_, i) => ({
 		id: i,
-		left: `${(i * 3.17 + (i % 5) * 2.1) % 100}%`,
-		size: `${3 + (i % 4) * 1.6}px`,
-		duration: `${10 + (i % 7) * 2.2}s`,
-		delay: `${-((i * 1.37) % 14)}s`,
-		drift: `${(i % 2 === 0 ? 1 : -1) * (12 + (i % 5) * 8)}px`,
-		opacity: 0.45 + (i % 4) * 0.14
+		left: `${(i * 3.85 + (i % 5) * 1.9) % 98}%`,
+		size: `${2.2 + (i % 3) * 1.4}px`,
+		duration: `${12 + (i % 6) * 2.4}s`,
+		delay: `${-((i * 1.6) % 15)}s`,
+		drift: `${(i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 6)}px`,
+		opacity: 0.28 + (i % 4) * 0.12
+	}));
+
+	const bokehFlakes = Array.from({ length: 7 }, (_, i) => ({
+		id: i,
+		left: `${8 + i * 14}%`,
+		size: `${8 + (i % 3) * 4}px`,
+		duration: `${19 + (i % 3) * 4}s`,
+		delay: `${-((i * 2.7) % 14)}s`,
+		drift: `${(i % 2 === 0 ? 1 : -1) * 18}px`,
+		opacity: 0.12 + (i % 2) * 0.06
 	}));
 
 	const stars = Array.from({ length: 24 }, (_, i) => ({
-		x: `${(i * 4.3 + (i % 3) * 3.7) % 98}%`,
-		y: `${4 + ((i * 7.1) % 42)}%`,
-		size: i % 3 === 0 ? 3 : 2,
-		delay: `${(i * 0.4) % 3}s`
+		x: `${(i * 4.3 + 2) % 96}%`,
+		y: `${4 + ((i * 7.1) % 48)}%`,
+		size: i % 4 === 0 ? 2.6 : 1.5,
+		delay: `${(i * 0.45) % 4}s`
 	}));
+
+	const garlandLights = Array.from({ length: 16 }, (_, i) => ({
+		id: i,
+		left: `${3 + i * 6.2}%`,
+		top: `${6 + Math.sin((i / 15) * Math.PI) * 10}px`,
+		color: i % 3 === 0 ? '#f5deb3' : i % 3 === 1 ? '#e6c373' : '#fbf6ee',
+		delay: `${(i % 5) * 0.4}s`
+	}));
+
+	const sideOrnaments = [
+		{ left: '3%', cord: 92, size: 26, tone: '#881337', duration: '5.5s' },
+		{ left: '95%', cord: 118, size: 24, tone: '#b48a3e', duration: '6.2s' }
+	];
 </script>
 
-<div class="fixed inset-0 -z-10 overflow-hidden bg-gradient-to-b from-[#04100c] via-[#092319] to-[#113527]" aria-hidden="true">
-	<!-- Warm festive aurora / glow -->
+<div
+	class="fixed inset-0 -z-10 overflow-hidden bg-[radial-gradient(ellipse_at_top,#4a0915_0%,#24040a_48%,#100104_100%)]"
+	aria-hidden="true"
+>
+	<!-- Subtle Champagne Spotlight Atmosphere -->
 	<div
-		class="absolute -top-32 left-1/2 h-[420px] w-[760px] -translate-x-1/2 rounded-full opacity-25 blur-[110px]"
-		style="background: radial-gradient(circle, rgba(251,191,36,0.45) 0%, rgba(185,28,28,0.25) 50%, transparent 75%);"
+		class="absolute -top-40 left-1/2 h-[540px] w-[900px] -translate-x-1/2 rounded-full opacity-25 blur-[130px]"
+		style="background: radial-gradient(circle, rgba(230,195,115,0.4) 0%, rgba(153,27,27,0.22) 55%, transparent 78%);"
+	></div>
+	<div
+		class="absolute bottom-0 right-0 h-[420px] w-[640px] translate-x-1/4 translate-y-1/4 rounded-full opacity-15 blur-[120px]"
+		style="background: radial-gradient(circle, rgba(223,184,99,0.3) 0%, transparent 72%);"
 	></div>
 
-	<!-- Twinkling Stars -->
+	<!-- Delicate Overhead Festive Lights Arc -->
+	<svg class="absolute left-0 top-0 h-8 w-full opacity-40" viewBox="0 0 1200 32" preserveAspectRatio="none" fill="none">
+		<path d="M0 4 Q600 28 1200 4" stroke="#e6c373" stroke-opacity="0.35" stroke-width="1" />
+	</svg>
+	{#each garlandLights as bulb (bulb.id)}
+		<span
+			class="light-twinkle absolute h-1.5 w-1.5 rounded-full"
+			style="left: {bulb.left}; top: {bulb.top}; background: {bulb.color}; box-shadow: 0 0 8px 2px {bulb.color}66; --twinkle-delay: {bulb.delay};"
+		></span>
+	{/each}
+
+	<!-- Subtle Hanging Edge Ornaments (Desktop Only) -->
+	{#each sideOrnaments as orb}
+		<div
+			class="bauble absolute top-0 hidden flex-col items-center opacity-75 xl:flex"
+			style="left: {orb.left}; --sway-duration: {orb.duration};"
+		>
+			<span class="w-px bg-[#e6c373]/40" style="height: {orb.cord}px;"></span>
+			<span class="h-1.5 w-2.5 rounded-xs bg-[#e6c373]/80"></span>
+			<span
+				class="rounded-full border border-[#e6c373]/40 shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
+				style="width: {orb.size}px; height: {orb.size}px; background: radial-gradient(circle at 32% 28%, #fbf6ee 0%, {orb.tone} 32%, #240309 100%);"
+			></span>
+		</div>
+	{/each}
+
+	<!-- Soft Luminous Moonlight Effect -->
+	<div class="pointer-events-none absolute right-[7%] top-[9%] sm:right-[10%] sm:top-[10%]">
+		<div
+			class="h-24 w-24 -translate-x-1/4 -translate-y-1/4 rounded-full opacity-35 blur-2xl sm:h-36 sm:w-36"
+			style="background: radial-gradient(circle, rgba(251, 246, 238, 0.55) 0%, rgba(230, 195, 115, 0.2) 55%, transparent 75%);"
+		></div>
+		<div
+			class="absolute inset-0 m-auto h-11 w-11 rounded-full opacity-75 sm:h-16 sm:w-16"
+			style="background: radial-gradient(circle at 35% 35%, #fffcf5 0%, #f5deb3 58%, rgba(230, 195, 115, 0.25) 100%); box-shadow: 0 0 38px 8px rgba(245, 222, 179, 0.22);"
+		></div>
+	</div>
+
+	<!-- Subtle Glowing Stars -->
 	{#each stars as star}
 		<div
-			class="light-twinkle absolute rounded-full bg-amber-100"
-			style="left: {star.x}; top: {star.y}; width: {star.size}px; height: {star.size}px; --twinkle-delay: {star.delay}; --twinkle-duration: 3.2s;"
+			class="light-twinkle absolute rounded-full bg-[#fbf6ee]"
+			style="left: {star.x}; top: {star.y}; width: {star.size}px; height: {star.size}px; box-shadow: 0 0 6px rgba(245, 222, 179, 0.5); --twinkle-delay: {star.delay};"
 		></div>
 	{/each}
 
-	<!-- Glowing Full Moon -->
-	<div class="absolute right-[8%] top-[8%] h-16 w-16 rounded-full bg-amber-50/90 shadow-[0_0_50px_14px_rgba(253,230,138,0.28)] sm:h-20 sm:w-20"></div>
-
-	<!-- Flying Santa Claus & Reindeer Sleigh -->
-	<div class="santa-sleigh">
+	<!-- Luxury Art-Directed Santa Sleigh & Team of 4 Flying Reindeer -->
+	<div class="santa-flight">
 		<svg
-			width="220"
-			height="64"
-			viewBox="0 0 220 64"
+			viewBox="0 0 420 96"
+			class="h-12 w-auto opacity-85 drop-shadow-[0_6px_18px_rgba(0,0,0,0.55)] sm:h-16 lg:h-[74px]"
 			fill="none"
 			xmlns="http://www.w3.org/2000/svg"
-			class="h-11 w-auto drop-shadow-[0_4px_12px_rgba(251,191,36,0.35)] sm:h-14"
 		>
-			<!-- Reins -->
-			<path d="M72 37 Q105 42 138 34" stroke="#FCD34D" stroke-width="1.2" stroke-dasharray="2 2" opacity="0.75" />
-			<!-- Lead Reindeer -->
-			<g transform="translate(168, 18)">
-				<ellipse cx="14" cy="18" rx="10" ry="5.5" fill="#78350F" />
-				<path d="M20 15 L25 7 L29 8 L25 16 Z" fill="#78350F" />
-				<!-- Antlers -->
-				<path d="M25 7 L23 1 M25 4 L27 2 M27 7 L30 2" stroke="#FDE68A" stroke-width="1.3" stroke-linecap="round" />
-				<!-- Rudolph's glowing red nose -->
-				<circle cx="30" cy="8.5" r="2" fill="#EF4444" />
-				<!-- Legs -->
-				<path d="M8 22 L4 30 M11 22 L10 30 M18 22 L22 29 M20 22 L25 28" stroke="#78350F" stroke-width="2" stroke-linecap="round" />
+			<defs>
+				<linearGradient id="sleighGold" x1="0" y1="0" x2="1" y2="0">
+					<stop offset="0%" stop-color="#caa04f" />
+					<stop offset="50%" stop-color="#f5deb3" />
+					<stop offset="100%" stop-color="#e6c373" />
+				</linearGradient>
+				<linearGradient id="snowTrail" x1="0" y1="0" x2="1" y2="0">
+					<stop offset="0%" stop-color="#fbf6ee" stop-opacity="0" />
+					<stop offset="55%" stop-color="#f5deb3" stop-opacity="0.28" />
+					<stop offset="100%" stop-color="#fbf6ee" stop-opacity="0.65" />
+				</linearGradient>
+			</defs>
+
+			<!-- Gentle Sparkling Snow & Stardust Trail behind Sleigh -->
+			<path d="M4 66 Q46 72 86 64" stroke="url(#snowTrail)" stroke-width="1.6" stroke-linecap="round" />
+			<path d="M18 58 Q56 64 88 57" stroke="url(#snowTrail)" stroke-width="1" stroke-dasharray="2 5" />
+			<circle cx="28" cy="64" r="1.3" fill="#fbf6ee" opacity="0.5" />
+			<circle cx="48" cy="60" r="1.7" fill="#f5deb3" opacity="0.65" />
+			<circle cx="66" cy="67" r="1.2" fill="#fbf6ee" opacity="0.7" />
+			<circle cx="76" cy="56" r="1.4" fill="#e6c373" opacity="0.75" />
+
+			<!-- Traditional Sleigh & Santa Silhouette -->
+			<g transform="translate(86, 26)">
+				<path d="M12 24 C8 15, 18 11, 24 18 L26 28 L10 28 Z" fill="#1b0308" stroke="#e6c373" stroke-opacity="0.45" stroke-width="0.9" />
+				<path d="M27 28 C26 20, 30 14, 36 14 C40 14, 43 18, 43 26 Z" fill="#2a050c" />
+				<circle cx="35" cy="11" r="4" fill="#fbf6ee" opacity="0.85" />
+				<path d="M31 9 C32 4, 38 3, 41 6 L39 9 Z" fill="#7f1d1d" />
+				<circle cx="41.5" cy="6.5" r="1.4" fill="#fbf6ee" />
+				<path
+					d="M6 25 L48 27 C52 27, 56 23, 55 19 C59 22, 58 34, 48 37 L14 37 C7 37, 4 31, 6 25 Z"
+					fill="#1f0308"
+					stroke="url(#sleighGold)"
+					stroke-width="1.2"
+				/>
+				<path
+					d="M2 41 L52 41 C58 41, 63 36, 61 31"
+					stroke="url(#sleighGold)"
+					stroke-width="1.6"
+					stroke-linecap="round"
+				/>
+				<line x1="16" y1="37" x2="14" y2="41" stroke="url(#sleighGold)" stroke-width="1.2" />
+				<line x1="42" y1="37" x2="43" y2="41" stroke="url(#sleighGold)" stroke-width="1.2" />
 			</g>
-			<!-- Second Reindeer -->
-			<g transform="translate(130, 21)">
-				<ellipse cx="14" cy="18" rx="9.5" ry="5" fill="#92400E" />
-				<path d="M20 15 L24 8 L28 9 L24 16 Z" fill="#92400E" />
-				<path d="M24 8 L22 2 M26 8 L29 3" stroke="#FDE68A" stroke-width="1.2" stroke-linecap="round" />
-				<path d="M8 22 L5 29 M12 22 L11 29 M18 22 L21 29" stroke="#92400E" stroke-width="1.8" stroke-linecap="round" />
-			</g>
-			<!-- Sleigh -->
-			<g transform="translate(14, 22)">
-				<!-- Runners -->
-				<path d="M4 32 Q28 36 58 31 Q64 29 66 25" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round" fill="none" />
-				<path d="M16 27 L16 33 M44 27 L44 32" stroke="#FBBF24" stroke-width="2" />
-				<!-- Sleigh Body -->
-				<path d="M8 16 Q10 28 24 28 L48 28 Q58 28 60 18 L48 18 L44 22 L18 22 Z" fill="#B91C1C" stroke="#FBBF24" stroke-width="1.4" />
-				<!-- Gift Sack -->
-				<circle cx="20" cy="15" r="7" fill="#15803D" />
-				<rect x="24" y="10" width="7" height="7" rx="1" fill="#F59E0B" />
-				<!-- Santa -->
-				<circle cx="38" cy="14" r="5.5" fill="#DC2626" />
-				<circle cx="38" cy="8" r="3.5" fill="#FDE68A" />
-				<!-- Santa Hat -->
-				<path d="M34.5 7 L38 2 L42 7 Z" fill="#DC2626" />
-				<circle cx="38" cy="2" r="1.4" fill="#FFFFFF" />
-			</g>
+
+			<!-- Continuous Champagne-Gold Reins -->
+			<path d="M128 45 Q170 51 208 42 T262 39 T314 35 T366 31" stroke="#e6c373" stroke-opacity="0.55" stroke-width="0.9" />
+			<path d="M128 48 Q172 55 212 46 T266 43 T318 39 T370 35" stroke="#e6c373" stroke-opacity="0.35" stroke-width="0.7" />
+
+			<!-- Team of 4 Graceful Flying Reindeer -->
+			{#each [
+				{ x: 186, y: 27, scale: 0.92 },
+				{ x: 240, y: 23, scale: 0.95 },
+				{ x: 294, y: 19, scale: 0.98 },
+				{ x: 350, y: 15, scale: 1 }
+			] as deer, idx}
+				<g transform="translate({deer.x}, {deer.y}) scale({deer.scale})">
+					<path
+						d="M8 22 C13 18, 24 18, 30 20 L36 10 L41 11 L37 22 C33 26, 16 26, 8 22 Z"
+						fill="#1c0409"
+						stroke="#e6c373"
+						stroke-opacity="0.5"
+						stroke-width="0.9"
+					/>
+					<path
+						d={idx % 2 === 0
+							? 'M31 23 L42 29 M28 24 L36 33 M13 24 L4 30 M16 24 L9 34'
+							: 'M31 23 L40 32 M28 24 L33 34 M13 24 L6 33 M16 24 L11 31'}
+						stroke="#e6c373"
+						stroke-opacity="0.7"
+						stroke-width="1.2"
+						stroke-linecap="round"
+					/>
+					<path
+						d="M36 10 L34 3 M35 6 L31 4 M38 9 L41 2 M39 5 L43 4"
+						stroke="#f5deb3"
+						stroke-opacity="0.8"
+						stroke-width="1"
+						stroke-linecap="round"
+					/>
+					<circle cx="34" cy="18" r="1.2" fill="#f5deb3" opacity="0.85" />
+				</g>
+			{/each}
 		</svg>
 	</div>
 
-	<!-- Distant Snowy Mountains & Forest Silhouette -->
-	<svg
-		class="absolute bottom-0 left-0 w-full h-56 sm:h-72 text-[#071f16]"
-		viewBox="0 0 1440 320"
-		preserveAspectRatio="none"
-		fill="currentColor"
-	>
-		<path
-			d="M0,224L80,192C160,160,320,96,480,117.3C640,139,800,245,960,245.3C1120,245,1280,139,1360,85.3L1440,32L1440,320L0,320Z"
-			opacity="0.6"
-		/>
-		<path
-			d="M0,256L60,240C120,224,240,192,360,197.3C480,203,600,245,720,250.7C840,256,960,224,1080,208C1200,192,1320,192,1380,192L1440,192L1440,320L0,320Z"
-			fill="#061912"
-		/>
-	</svg>
+	<!-- Soft Atmospheric Bokeh Snow Depth -->
+	{#each bokehFlakes as b (b.id)}
+		<span
+			class="snowflake blur-[2px]"
+			style="--flake-left: {b.left}; --flake-size: {b.size}; --flake-duration: {b.duration}; --flake-delay: {b.delay}; --flake-drift: {b.drift}; --flake-opacity: {b.opacity};"
+		></span>
+	{/each}
 
-	<!-- Decorated Christmas Tree (Left) -->
-	<svg
-		class="absolute bottom-8 left-2 h-44 w-auto opacity-90 sm:left-10 sm:h-64"
-		viewBox="0 0 140 200"
-		fill="none"
-	>
-		<rect x="62" y="168" width="16" height="28" rx="2" fill="#451A03" />
-		<polygon points="70,18 28,75 112,75" fill="#14532D" />
-		<polygon points="70,48 20,115 120,115" fill="#166534" />
-		<polygon points="70,82 12,168 128,168" fill="#15803D" />
-		<!-- Star -->
-		<polygon points="70,4 74,14 84,14 76,20 79,30 70,24 61,30 64,20 56,14 66,14" fill="#FBBF24" />
-		<!-- Glowing Ornaments -->
-		<circle cx="58" cy="64" r="3.5" fill="#FBBF24" class="light-twinkle" style="--twinkle-delay: 0.2s;" />
-		<circle cx="82" cy="70" r="3.5" fill="#EF4444" class="light-twinkle" style="--twinkle-delay: 0.8s;" />
-		<circle cx="48" cy="105" r="4" fill="#EF4444" class="light-twinkle" style="--twinkle-delay: 1.4s;" />
-		<circle cx="72" cy="98" r="4" fill="#FDE047" class="light-twinkle" style="--twinkle-delay: 0.5s;" />
-		<circle cx="94" cy="108" r="3.5" fill="#FBBF24" class="light-twinkle" style="--twinkle-delay: 1.1s;" />
-		<circle cx="40" cy="148" r="4.5" fill="#FDE047" class="light-twinkle" style="--twinkle-delay: 0.3s;" />
-		<circle cx="70" cy="142" r="4.5" fill="#EF4444" class="light-twinkle" style="--twinkle-delay: 1.6s;" />
-		<circle cx="98" cy="150" r="4" fill="#FBBF24" class="light-twinkle" style="--twinkle-delay: 0.9s;" />
-	</svg>
-
-	<!-- Decorated Christmas Tree (Right) -->
-	<svg
-		class="absolute bottom-8 right-2 hidden h-48 w-auto opacity-85 sm:block sm:right-12 sm:h-60"
-		viewBox="0 0 140 200"
-		fill="none"
-	>
-		<rect x="62" y="168" width="16" height="28" rx="2" fill="#451A03" />
-		<polygon points="70,18 28,75 112,75" fill="#14532D" />
-		<polygon points="70,48 20,115 120,115" fill="#166534" />
-		<polygon points="70,82 12,168 128,168" fill="#15803D" />
-		<polygon points="70,4 74,14 84,14 76,20 79,30 70,24 61,30 64,20 56,14 66,14" fill="#FBBF24" />
-		<circle cx="62" cy="66" r="3.5" fill="#EF4444" class="light-twinkle" style="--twinkle-delay: 0.6s;" />
-		<circle cx="80" cy="64" r="3.5" fill="#FDE047" class="light-twinkle" style="--twinkle-delay: 1.2s;" />
-		<circle cx="52" cy="106" r="4" fill="#FBBF24" class="light-twinkle" style="--twinkle-delay: 0.1s;" />
-		<circle cx="88" cy="104" r="4" fill="#EF4444" class="light-twinkle" style="--twinkle-delay: 1.5s;" />
-		<circle cx="44" cy="150" r="4" fill="#EF4444" class="light-twinkle" style="--twinkle-delay: 0.7s;" />
-		<circle cx="74" cy="146" r="4.5" fill="#FDE047" class="light-twinkle" style="--twinkle-delay: 1.3s;" />
-		<circle cx="100" cy="152" r="4" fill="#FBBF24" class="light-twinkle" style="--twinkle-delay: 0.4s;" />
-	</svg>
-
-	<!-- Rolling Moonlit Snow Drifts -->
-	<svg class="absolute bottom-0 left-0 h-20 w-full sm:h-28" viewBox="0 0 1440 120" preserveAspectRatio="none">
-		<defs>
-			<linearGradient id="snow-back" x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0%" stop-color="#9fc3cf" />
-				<stop offset="100%" stop-color="#3f6b66" />
-			</linearGradient>
-			<linearGradient id="snow-front" x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0%" stop-color="#eef7fb" />
-				<stop offset="45%" stop-color="#a9c9d3" />
-				<stop offset="100%" stop-color="#2f5a52" />
-			</linearGradient>
-		</defs>
-		<path
-			d="M0,50 C140,5 300,15 440,45 C600,80 740,20 900,28 C1060,36 1180,75 1300,45 C1370,28 1410,25 1440,30 L1440,120 L0,120Z"
-			fill="url(#snow-back)"
-			opacity="0.85"
-		/>
-		<path
-			d="M0,62 C120,40 260,50 380,72 C520,98 660,78 780,68 C940,55 1040,90 1180,74 C1300,60 1380,52 1440,64 L1440,120 L0,120Z"
-			fill="url(#snow-front)"
-		/>
-	</svg>
-
-	<!-- Gift Boxes beside the left tree -->
-	<svg class="absolute bottom-7 left-28 h-12 w-auto sm:left-52 sm:h-16" viewBox="0 0 90 60" fill="none">
-		<rect x="4" y="22" width="36" height="34" rx="3" fill="#B91C1C" />
-		<path d="M22 22 V56 M4 36 H40" stroke="#FBBF24" stroke-width="4" />
-		<path d="M22 22 C10 8 6 22 22 22 C38 22 34 8 22 22" stroke="#FBBF24" stroke-width="3" />
-		<rect x="46" y="34" width="28" height="23" rx="3" fill="#15803D" />
-		<path d="M60 34 V57" stroke="#FEF3C7" stroke-width="4" />
-		<path d="M60 34 C50 23 48 34 60 34 C72 34 70 23 60 34" stroke="#FEF3C7" stroke-width="2.5" />
-	</svg>
-
-	<!-- Friendly Snowman beside the right tree -->
-	<svg class="absolute bottom-7 right-52 hidden h-32 w-auto sm:block" viewBox="0 0 100 130" fill="none">
-		<path d="M28 74 L6 58 M13 63 L8 68 M72 74 L94 56 M86 62 L93 65" stroke="#78350F" stroke-width="3" stroke-linecap="round" />
-		<circle cx="50" cy="100" r="28" fill="#F1F8FC" />
-		<circle cx="50" cy="66" r="21" fill="#F8FCFF" />
-		<circle cx="50" cy="36" r="16" fill="#FFFFFF" />
-		<!-- Hat -->
-		<rect x="33" y="21" width="34" height="5" rx="2" fill="#111827" />
-		<rect x="39" y="4" width="22" height="19" rx="2" fill="#111827" />
-		<rect x="39" y="17" width="22" height="5" fill="#B91C1C" />
-		<!-- Face -->
-		<circle cx="44" cy="33" r="2" fill="#111827" />
-		<circle cx="56" cy="33" r="2" fill="#111827" />
-		<path d="M50 37 L66 41 L50 43 Z" fill="#F97316" />
-		<path d="M43 45 Q49 49 56 46" stroke="#111827" stroke-width="1.6" stroke-linecap="round" />
-		<!-- Scarf -->
-		<path d="M35 48 Q50 57 65 48 L66 55 Q50 64 34 55 Z" fill="#DC2626" />
-		<path d="M38 55 L34 74 L43 75 L46 58 Z" fill="#B91C1C" />
-		<!-- Buttons -->
-		<circle cx="50" cy="66" r="2.5" fill="#111827" />
-		<circle cx="50" cy="77" r="2.5" fill="#111827" />
-		<circle cx="50" cy="90" r="2.5" fill="#111827" />
-	</svg>
-
-	<!-- Continuous Optimized Snowfall -->
+	<!-- Delicate Snowfall -->
 	{#each snowflakes as flake (flake.id)}
-		<div
+		<span
 			class="snowflake"
-			style="
-				--flake-left: {flake.left};
-				--flake-size: {flake.size};
-				--flake-duration: {flake.duration};
-				--flake-delay: {flake.delay};
-				--flake-drift: {flake.drift};
-				--flake-opacity: {flake.opacity};
-			"
-		></div>
+			style="--flake-left: {flake.left}; --flake-size: {flake.size}; --flake-duration: {flake.duration}; --flake-delay: {flake.delay}; --flake-drift: {flake.drift}; --flake-opacity: {flake.opacity};"
+		></span>
 	{/each}
 </div>

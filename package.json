@@ -27,8 +27,7 @@
 		"vite": "^8.3.8"
 	},
 	"dependencies": {
-		"@supabase/ssr": "^0.12.7",
-		"@supabase/supabase-js": "^2.120.0",
-		"@sveltejs/adapter-vercel": "^7.0.5"
+		"@sveltejs/adapter-vercel": "^7.0.5",
+		"firebase-admin": "^14.5.1"
 	}
 }

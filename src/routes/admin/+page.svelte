@@ -38,8 +38,6 @@
 			'Service Rating',
 			'Review Message',
 			'Suggestions',
-			'Photo Count',
-			'Photo Paths',
 			'Created At'
 		];
 
@@ -56,8 +54,6 @@
 			r.service_rating,
 			r.review_message,
 			r.suggestions,
-			r.review_images?.length ?? 0,
-			(r.review_images ?? []).map((img) => img.storage_path).join(' | '),
 			r.created_at
 		]);
 
@@ -262,32 +258,6 @@
 							</div>
 						{/if}
 
-						{#if review.review_images && review.review_images.length > 0}
-							<div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-								{#each review.review_images as img (img.id)}
-									{#if img.signed_url}
-										<div class="group relative overflow-hidden rounded-xl border border-amber-300/20 bg-black/40">
-											<img
-												src={img.signed_url}
-												alt={img.file_name}
-												loading="lazy"
-												class="h-28 w-full object-cover"
-											/>
-											<a
-												href={img.signed_url}
-												download={img.file_name}
-												target="_blank"
-												rel="noopener noreferrer"
-												class="absolute inset-x-0 bottom-0 bg-black/70 py-1 text-center text-[11px] font-medium text-amber-200 opacity-0 transition group-hover:opacity-100"
-											>
-												Download
-											</a>
-										</div>
-									{/if}
-								{/each}
-							</div>
-						{/if}
-
 						<div class="mt-4 flex items-center justify-end gap-3 border-t border-white/10 pt-3">
 							<button
 								type="button"
@@ -301,7 +271,7 @@
 								<button
 									type="submit"
 									onclick={(e) => {
-										if (!confirm('Delete this review and its photos permanently?')) {
+										if (!confirm('Delete this review permanently?')) {
 											e.preventDefault();
 										}
 									}}

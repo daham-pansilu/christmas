@@ -7,10 +7,6 @@
 
 	let { onBack }: Props = $props();
 
-	const MAX_IMAGES = 5;
-	const MAX_FILE_SIZE = 3 * 1024 * 1024; // 3 MB
-	const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-
 	let visitorName = $state('');
 	let overallRating = $state(0);
 	let staffRating = $state(0);
@@ -18,60 +14,9 @@
 	let reviewMessage = $state('');
 	let suggestions = $state('');
 
-	interface SelectedPhoto {
-		id: string;
-		file: File;
-		previewUrl: string;
-	}
-
-	let photos = $state<SelectedPhoto[]>([]);
 	let errorMessage = $state('');
 	let isSubmitting = $state(false);
-	let uploadProgress = $state(0);
 	let isSubmitted = $state(false);
-
-	function handleFileSelect(event: Event) {
-		errorMessage = '';
-		const input = event.target as HTMLInputElement;
-		if (!input.files) return;
-
-		const incoming = Array.from(input.files);
-		if (photos.length + incoming.length > MAX_IMAGES) {
-			errorMessage = `You can upload a maximum of ${MAX_IMAGES} images.`;
-			input.value = '';
-			return;
-		}
-
-		for (const file of incoming) {
-			if (!ALLOWED_TYPES.includes(file.type)) {
-				errorMessage = `"${file.name}" is not supported. Please select JPG, JPEG, PNG, or WEBP images only.`;
-				input.value = '';
-				return;
-			}
-			if (file.size > MAX_FILE_SIZE) {
-				errorMessage = `"${file.name}" is larger than 3 MB. Please choose a smaller image.`;
-				input.value = '';
-				return;
-			}
-		}
-
-		const newPhotos: SelectedPhoto[] = incoming.map((file) => ({
-			id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-			file,
-			previewUrl: URL.createObjectURL(file)
-		}));
-
-		photos = [...photos, ...newPhotos];
-		input.value = '';
-	}
-
-	function removePhoto(id: string) {
-		const target = photos.find((p) => p.id === id);
-		if (target) {
-			URL.revokeObjectURL(target.previewUrl);
-		}
-		photos = photos.filter((p) => p.id !== id);
-	}
 
 	function resetForm() {
 		visitorName = '';
@@ -80,10 +25,7 @@
 		serviceRating = 0;
 		reviewMessage = '';
 		suggestions = '';
-		photos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
-		photos = [];
 		errorMessage = '';
-		uploadProgress = 0;
 		isSubmitted = false;
 	}
 
@@ -107,51 +49,28 @@
 		}
 
 		isSubmitting = true;
-		uploadProgress = 5;
-
-		const formData = new FormData();
-		formData.append('visitor_name', visitorName.trim());
-		formData.append('overall_rating', String(overallRating));
-		formData.append('staff_rating', String(staffRating));
-		formData.append('service_rating', String(serviceRating));
-		formData.append('review_message', reviewMessage.trim());
-		formData.append('suggestions', suggestions.trim());
-
-		for (const photo of photos) {
-			formData.append('photos', photo.file);
-		}
 
 		try {
-			await new Promise<void>((resolve, reject) => {
-				const xhr = new XMLHttpRequest();
-				xhr.open('POST', '/api/reviews');
-
-				xhr.upload.onprogress = (e) => {
-					if (e.lengthComputable) {
-						uploadProgress = Math.min(92, Math.round((e.loaded / e.total) * 90));
-					}
-				};
-
-				xhr.onload = () => {
-					uploadProgress = 100;
-					try {
-						const data = JSON.parse(xhr.responseText);
-						if (xhr.status >= 200 && xhr.status < 300) {
-							resolve();
-						} else {
-							reject(new Error(data.error || 'Submission failed. Please try again.'));
-						}
-					} catch {
-						reject(new Error('Unexpected server response. Please try again.'));
-					}
-				};
-
-				xhr.onerror = () => reject(new Error('Network error. Please check your connection and try again.'));
-				xhr.send(formData);
+			const response = await fetch('/api/reviews', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					visitor_name: visitorName.trim(),
+					overall_rating: overallRating,
+					staff_rating: staffRating,
+					service_rating: serviceRating,
+					review_message: reviewMessage.trim(),
+					suggestions: suggestions.trim()
+				})
+			}).catch(() => {
+				throw new Error('Network error. Please check your connection and try again.');
 			});
 
-			photos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
-			photos = [];
+			if (!response.ok) {
+				const data = await response.json().catch(() => ({}));
+				throw new Error(data.error || 'Submission failed. Please try again.');
+			}
+
 			isSubmitted = true;
 		} catch (err) {
 			errorMessage = err instanceof Error ? err.message : 'Failed to submit review.';
@@ -260,59 +179,7 @@
 				></textarea>
 			</div>
 
-			<!-- 6. Photo Upload -->
-			<div>
-				<div class="flex items-center justify-between">
-					<span class="block text-sm font-medium text-amber-100">
-						Photo Upload <span class="text-xs font-normal text-emerald-200/70">(Optional, max 5 images, 3 MB each)</span>
-					</span>
-					<span class="text-xs text-amber-300/80">{photos.length} / {MAX_IMAGES}</span>
-				</div>
-
-				{#if photos.length < MAX_IMAGES}
-					<label
-						class="mt-2 flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-amber-300/35 bg-black/20 px-4 py-5 text-center transition hover:border-amber-300/65 hover:bg-black/30"
-					>
-						<svg class="mb-2 h-7 w-7 text-amber-300/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-							<path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-						</svg>
-						<span class="text-xs font-medium text-emerald-100 sm:text-sm">
-							Tap to choose photos (JPG, PNG, WEBP)
-						</span>
-						<input
-							type="file"
-							accept="image/jpeg,image/png,image/webp"
-							multiple
-							onchange={handleFileSelect}
-							class="sr-only"
-						/>
-					</label>
-				{/if}
-
-				{#if photos.length > 0}
-					<div class="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-5">
-						{#each photos as photo (photo.id)}
-							<div class="group relative aspect-square overflow-hidden rounded-xl border border-amber-300/25 bg-black/40">
-								<img
-									src={photo.previewUrl}
-									alt={photo.file.name}
-									class="h-full w-full object-cover"
-								/>
-								<button
-									type="button"
-									onclick={() => removePhoto(photo.id)}
-									aria-label="Remove {photo.file.name}"
-									class="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-red-600/90 text-xs font-bold text-white shadow transition hover:bg-red-500"
-								>
-									×
-								</button>
-							</div>
-						{/each}
-					</div>
-				{/if}
-			</div>
-
-			<!-- 7. Suggestions for Improvement -->
+			<!-- 6. Suggestions for Improvement -->
 			<div>
 				<label for="suggestions" class="block text-sm font-medium text-amber-100">
 					Suggestions for Improvement <span class="text-xs font-normal text-emerald-200/70">(Optional)</span>
@@ -326,22 +193,6 @@
 					class="mt-1.5 w-full rounded-xl border border-emerald-200/20 bg-black/30 px-4 py-2.5 text-sm text-white placeholder-emerald-200/40 transition focus:border-amber-400 focus:outline-none focus:ring-1 focus:ring-amber-400"
 				></textarea>
 			</div>
-
-			<!-- Upload Progress -->
-			{#if isSubmitting}
-				<div class="space-y-1.5">
-					<div class="flex justify-between text-xs text-amber-200">
-						<span>Sending your Christmas feedback...</span>
-						<span>{uploadProgress}%</span>
-					</div>
-					<div class="h-2 w-full overflow-hidden rounded-full bg-black/40">
-						<div
-							class="h-full rounded-full bg-gradient-to-r from-amber-400 to-red-500 transition-all duration-200"
-							style="width: {uploadProgress}%"
-						></div>
-					</div>
-				</div>
-			{/if}
 
 			<button
 				type="submit"

@@ -1,77 +1,37 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { createAdminClient } from '$lib/server/supabase';
-import type { EventSettings, ReviewStats, VisitorReview } from '$lib/types';
+import { db, SESSION_COOKIE } from '$lib/server/firebase';
+import { getEventSettings } from '$lib/server/settings';
+import type { ReviewStats, VisitorReview } from '$lib/types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	const { session, user } = await locals.safeGetSession();
-	if (!session || !user) {
+	if (!locals.admin) {
 		throw redirect(303, '/admin/login');
 	}
 
-	const adminClient = createAdminClient();
+	const eventSettings = await getEventSettings();
 
-	// 1. Load Event Settings
-	const { data: settingsData } = await adminClient
-		.from('event_settings')
-		.select('*')
-		.eq('id', 1)
-		.single();
+	const snapshot = await db().ref('visitor_reviews').get();
+	const records = (snapshot.val() ?? {}) as Record<string, Omit<VisitorReview, 'id'>>;
+	const reviews: VisitorReview[] = Object.entries(records)
+		.map(([id, review]) => ({ ...review, id, suggestions: review.suggestions ?? '' }))
+		.sort((a, b) => b.created_at.localeCompare(a.created_at));
 
-	const eventSettings: EventSettings = settingsData ?? {
-		id: 1,
-		submissions_open: true,
-		closed_message:
-			'Thank you for your interest! Our one-day Christmas visitor event has concluded and review submissions are now closed.',
-		updated_at: new Date().toISOString()
-	};
-
-	// 2. Load Visitor Reviews with Images
-	const { data: reviewsData, error: reviewsError } = await adminClient
-		.from('visitor_reviews')
-		.select('*, review_images(*)')
-		.order('created_at', { ascending: false });
-
-	if (reviewsError) {
-		console.error('Error loading reviews:', reviewsError);
-	}
-
-	const reviews: VisitorReview[] = (reviewsData as VisitorReview[]) ?? [];
-
-	// 3. Generate signed URLs for private storage photos
-	for (const review of reviews) {
-		if (review.review_images && review.review_images.length > 0) {
-			for (const img of review.review_images) {
-				const { data: signed } = await adminClient.storage
-					.from('review-photos')
-					.createSignedUrl(img.storage_path, 3600);
-				if (signed?.signedUrl) {
-					img.signed_url = signed.signedUrl;
-				}
-			}
-		}
-	}
-
-	// 4. Compute Statistics
 	const totalReviews = reviews.length;
+	const average = (pick: (r: VisitorReview) => number) =>
+		totalReviews > 0
+			? Number((reviews.reduce((acc, r) => acc + pick(r), 0) / totalReviews).toFixed(2))
+			: 0;
+
 	const stats: ReviewStats = {
 		totalReviews,
-		avgOverall:
-			totalReviews > 0
-				? Number((reviews.reduce((acc, r) => acc + r.overall_rating, 0) / totalReviews).toFixed(2))
-				: 0,
-		avgStaff:
-			totalReviews > 0
-				? Number((reviews.reduce((acc, r) => acc + r.staff_rating, 0) / totalReviews).toFixed(2))
-				: 0,
-		avgService:
-			totalReviews > 0
-				? Number((reviews.reduce((acc, r) => acc + r.service_rating, 0) / totalReviews).toFixed(2))
-				: 0
+		avgOverall: average((r) => r.overall_rating),
+		avgStaff: average((r) => r.staff_rating),
+		avgService: average((r) => r.service_rating)
 	};
 
 	return {
-		userEmail: user.email ?? 'Admin',
+		userEmail: locals.admin.email,
 		eventSettings,
 		reviews,
 		stats
@@ -80,24 +40,22 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 export const actions: Actions = {
 	toggleEvent: async ({ request, locals }) => {
-		const { session } = await locals.safeGetSession();
-		if (!session) return fail(401, { error: 'Unauthorized' });
+		if (!locals.admin) return fail(401, { error: 'Unauthorized' });
 
 		const formData = await request.formData();
 		const submissionsOpen = formData.get('submissions_open') === 'true';
 		const closedMessage = String(formData.get('closed_message') ?? '').trim().slice(0, 500);
 
-		const adminClient = createAdminClient();
-		const { error } = await adminClient
-			.from('event_settings')
-			.update({
-				submissions_open: submissionsOpen,
-				...(closedMessage ? { closed_message: closedMessage } : {}),
-				updated_at: new Date().toISOString()
-			})
-			.eq('id', 1);
-
-		if (error) {
+		try {
+			await db()
+				.ref('event_settings')
+				.update({
+					submissions_open: submissionsOpen,
+					...(closedMessage ? { closed_message: closedMessage } : {}),
+					updated_at: new Date().toISOString()
+				});
+		} catch (error) {
+			console.error('Event status update error:', error);
 			return fail(500, { error: 'Failed to update event status.' });
 		}
 
@@ -105,36 +63,25 @@ export const actions: Actions = {
 	},
 
 	deleteReview: async ({ request, locals }) => {
-		const { session } = await locals.safeGetSession();
-		if (!session) return fail(401, { error: 'Unauthorized' });
+		if (!locals.admin) return fail(401, { error: 'Unauthorized' });
 
 		const formData = await request.formData();
 		const reviewId = String(formData.get('review_id') ?? '').trim();
-		if (!reviewId) return fail(400, { error: 'Missing review ID.' });
+		// Push keys only contain these characters; this also blocks nested database paths.
+		if (!/^[\w-]+$/.test(reviewId)) return fail(400, { error: 'Invalid review ID.' });
 
-		const adminClient = createAdminClient();
-
-		// Fetch associated images to delete from storage
-		const { data: images } = await adminClient
-			.from('review_images')
-			.select('storage_path')
-			.eq('review_id', reviewId);
-
-		if (images && images.length > 0) {
-			const paths = images.map((img) => img.storage_path);
-			await adminClient.storage.from('review-photos').remove(paths);
-		}
-
-		const { error } = await adminClient.from('visitor_reviews').delete().eq('id', reviewId);
-		if (error) {
+		try {
+			await db().ref('visitor_reviews').child(reviewId).remove();
+		} catch (error) {
+			console.error('Review delete error:', error);
 			return fail(500, { error: 'Failed to delete review.' });
 		}
 
 		return { success: true };
 	},
 
-	logout: async ({ locals }) => {
-		await locals.supabase.auth.signOut();
+	logout: async ({ cookies }) => {
+		cookies.delete(SESSION_COOKIE, { path: '/' });
 		throw redirect(303, '/admin/login');
 	}
 };

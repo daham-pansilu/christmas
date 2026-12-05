@@ -1,6 +1,5 @@
 <script lang="ts">
 	import WinterBackground from '$lib/components/WinterBackground.svelte';
-	import MusicToggle from '$lib/components/MusicToggle.svelte';
 	import ReviewForm from '$lib/components/ReviewForm.svelte';
 	import type { PageData } from './$types';
 
@@ -19,11 +18,6 @@
 <WinterBackground />
 
 <div class="relative z-10 flex min-h-screen flex-col justify-between px-4 py-6 sm:px-6 lg:px-8">
-	<!-- Top Bar -->
-	<header class="mx-auto flex w-full max-w-5xl items-center justify-end">
-		<MusicToggle />
-	</header>
-
 	<!-- Main Content -->
 	<main class="mx-auto my-auto flex w-full max-w-4xl flex-col items-center justify-center py-8">
 		{#if !showForm}
@@ -79,7 +73,9 @@
 	</main>
 
 	<!-- Subtle Footer -->
-	<footer class="mx-auto w-full max-w-5xl text-center text-xs text-emerald-200/55">
-		<p>Pannipitiya Team • Christmas Visitor Experience</p>
+	<footer class="mx-auto w-full max-w-5xl text-center text-xs text-amber-100/90">
+		<p class="inline-block rounded-full border border-amber-300/25 bg-[#071f16]/80 px-4 py-1.5 backdrop-blur-sm">
+			Pannipitiya Team • Christmas Visitor Experience
+		</p>
 	</footer>
 </div>

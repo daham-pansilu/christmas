@@ -1,6 +1,6 @@
 # Pannipitiya Team — Christmas Visitor Experience & Review Website
 
-A production-ready, Christmas-themed visitor feedback and review web application built with **SvelteKit**, **Svelte 5**, **TypeScript**, **Tailwind CSS**, and **Supabase** (PostgreSQL + Private Storage + Auth), configured for deployment on the **Vercel Free Plan**.
+A Christmas-themed visitor feedback and review web application built with **SvelteKit**, **Svelte 5**, **TypeScript**, **Tailwind CSS**, and **Firebase** (Realtime Database + Authentication), configured for deployment on the **Vercel Free Plan**.
 
 ---
 
@@ -14,51 +14,39 @@ npm install
 
 ## 2. Environment Variable Configuration
 
-Copy `.env.example` to `.env` in the project root and fill in your Supabase project credentials:
+Copy `.env.example` to `.env` and fill in your Firebase values:
 
-```env
-PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
-PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-or-anon-key
+| Variable | Where to find it |
+| --- | --- |
+| `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Project settings → Service accounts → Generate new private key (JSON file) |
+| `FIREBASE_DATABASE_URL` | Realtime Database → Data tab (URL at the top) |
+| `FIREBASE_WEB_API_KEY` | Project settings → General → Web API Key |
+| `ADMIN_EMAILS` | Emails allowed into `/admin`, comma-separated |
 
-SUPABASE_URL=https://your-project-ref.supabase.co
-SUPABASE_PUBLISHABLE_KEY=your-publishable-or-anon-key
-SUPABASE_SECRET_KEY=your-service-role-or-secret-key
-SUPABASE_JWKS_URL=https://your-project-ref.supabase.co/auth/v1/.well-known/jwks.json
-```
-
-> **Security Note:** Never expose `SUPABASE_SECRET_KEY` to the browser. All privileged database and storage operations run strictly on the server.
+> **Security Note:** The private key gives full access to the project. Never commit it.
 
 ---
 
-## 3. Supabase SQL Setup
+## 3. Realtime Database Setup
 
-1. Open your Supabase project dashboard and navigate to **SQL Editor**.
-2. Copy the contents of [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql) and run it.
-3. This creates:
-   - `public.event_settings` (One-Day Event Mode toggle & closed message)
-   - `public.visitor_reviews` (Visitor ratings, messages, suggestions)
-   - `public.review_images` (Metadata & storage paths for uploaded photos)
-   - Indexes and **Row Level Security (RLS)** policies so public visitors can only submit reviews when the event is open, and only authenticated admins can read/delete records.
+1. In the Firebase console, create a **Realtime Database**.
+2. Open the **Rules** tab, paste the contents of [`database.rules.json`](database.rules.json) and publish. This blocks all direct browser access; only the server reads and writes.
+
+Data is stored under `/visitor_reviews` and `/event_settings`. Both are created automatically. Photos are not collected.
 
 ---
 
-## 4. Supabase Storage Setup
+## 4. Authentication Setup
 
-The SQL migration automatically creates a **private** storage bucket named `review-photos` (3 MB file size limit, `image/jpeg`, `image/png`, `image/webp` allowed) along with RLS policies restricting read/delete access to authenticated admins.
-
-Verify in **Supabase Dashboard → Storage** that the `review-photos` bucket exists and is set to **Private**.
+1. **Authentication → Sign-in method**: enable **Email/Password**.
 
 ---
 
 ## 5. Admin Account Setup
 
-There is **no public admin registration page** for security.
-
-To create an administrator account:
-1. Go to **Supabase Dashboard → Authentication → Users**.
-2. Click **Add User → Create New User**.
-3. Enter the admin email and a strong password.
-4. Sign in at `/admin/login`.
+1. **Authentication → Users → Add user**: enter the admin email and a strong password.
+2. Add that email to `ADMIN_EMAILS`.
+3. Sign in at `/admin/login`.
 
 ---
 
@@ -95,8 +83,7 @@ npm run build
 
 - **Vercel Free Plan (Hobby):**
   - Serverless function execution timeout: 10 seconds.
-  - Request body size limit: 4.5 MB per request (individual photos are capped at 3 MB; if uploading 5 large photos at once on a slow connection, consider uploading 1–2 MB compressed photos).
-- **Supabase Free Plan:**
-  - 500 MB PostgreSQL database storage.
-  - 1 GB Supabase Storage (plenty for ~20–100 visitors).
-  - Projects pause after 7 days of inactivity.
+
+- **Firebase Spark (free) Plan:**
+  - 1 GB Realtime Database storage, 10 GB downloads per month.
+  - 100 simultaneous database connections.

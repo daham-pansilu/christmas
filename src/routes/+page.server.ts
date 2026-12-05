@@ -1,26 +1,16 @@
 import type { PageServerLoad } from './$types';
-import { createAdminClient } from '$lib/server/supabase';
+import { defaultSettings, getEventSettings } from '$lib/server/settings';
 
 export const load: PageServerLoad = async () => {
+	let settings = defaultSettings();
 	try {
-		const supabase = createAdminClient();
-		const { data } = await supabase
-			.from('event_settings')
-			.select('submissions_open, closed_message')
-			.eq('id', 1)
-			.single();
-
-		return {
-			submissionsOpen: data?.submissions_open ?? true,
-			closedMessage:
-				data?.closed_message ??
-				'Thank you for your interest! Our one-day Christmas visitor event has concluded and review submissions are now closed.'
-		};
-	} catch {
-		return {
-			submissionsOpen: true,
-			closedMessage:
-				'Thank you for your interest! Our one-day Christmas visitor event has concluded and review submissions are now closed.'
-		};
+		settings = await getEventSettings();
+	} catch (error) {
+		console.error('Could not load event settings:', error);
 	}
+
+	return {
+		submissionsOpen: settings.submissions_open,
+		closedMessage: settings.closed_message
+	};
 };

@@ -1,58 +1,20 @@
-
-import type { Handle } from '@sveltejs/kit';
-import { createSSRClient } from '$lib/server/supabase';
+import type { Handle } from '@sveltejs/kit/hooks';
+import { adminAuth, isAdminEmail, SESSION_COOKIE } from '$lib/server/firebase';
 
 export const handle: Handle = async ({ event, resolve }) => {
-	try {
-		event.locals.supabase = createSSRClient(event.cookies);
-	} catch (error) {
-		console.error('Supabase initialization failed:', error);
+	event.locals.admin = null;
 
-		event.locals.safeGetSession = async () => ({
-			session: null,
-			user: null
-		});
-
-		return resolve(event);
+	const sessionCookie = event.cookies.get(SESSION_COOKIE);
+	if (sessionCookie) {
+		try {
+			const decoded = await adminAuth().verifySessionCookie(sessionCookie, true);
+			if (isAdminEmail(decoded.email)) {
+				event.locals.admin = { email: decoded.email! };
+			}
+		} catch {
+			event.cookies.delete(SESSION_COOKIE, { path: '/' });
+		}
 	}
 
-	event.locals.safeGetSession = async () => {
-		const {
-			data: { session },
-			error: sessionError
-		} = await event.locals.supabase.auth.getSession();
-
-		if (sessionError || !session) {
-			return {
-				session: null,
-				user: null
-			};
-		}
-
-		const {
-			data: { user },
-			error
-		} = await event.locals.supabase.auth.getUser();
-
-		if (error || !user) {
-			return {
-				session: null,
-				user: null
-			};
-		}
-
-		return {
-			session,
-			user
-		};
-	};
-
-	return resolve(event, {
-		filterSerializedResponseHeaders(name) {
-			return (
-				name === 'content-range' ||
-				name === 'x-supabase-api-version'
-			);
-		}
-	});
+	return resolve(event);
 };

@@ -146,10 +146,63 @@
 		<circle cx="100" cy="152" r="4" fill="#FBBF24" class="light-twinkle" style="--twinkle-delay: 0.4s;" />
 	</svg>
 
-	<!-- Snow-covered Ground -->
-	<div
-		class="absolute bottom-0 left-0 right-0 h-14 bg-gradient-to-t from-slate-100 via-slate-200/90 to-transparent sm:h-16"
-	></div>
+	<!-- Rolling Moonlit Snow Drifts -->
+	<svg class="absolute bottom-0 left-0 h-20 w-full sm:h-28" viewBox="0 0 1440 120" preserveAspectRatio="none">
+		<defs>
+			<linearGradient id="snow-back" x1="0" y1="0" x2="0" y2="1">
+				<stop offset="0%" stop-color="#9fc3cf" />
+				<stop offset="100%" stop-color="#3f6b66" />
+			</linearGradient>
+			<linearGradient id="snow-front" x1="0" y1="0" x2="0" y2="1">
+				<stop offset="0%" stop-color="#eef7fb" />
+				<stop offset="45%" stop-color="#a9c9d3" />
+				<stop offset="100%" stop-color="#2f5a52" />
+			</linearGradient>
+		</defs>
+		<path
+			d="M0,50 C140,5 300,15 440,45 C600,80 740,20 900,28 C1060,36 1180,75 1300,45 C1370,28 1410,25 1440,30 L1440,120 L0,120Z"
+			fill="url(#snow-back)"
+			opacity="0.85"
+		/>
+		<path
+			d="M0,62 C120,40 260,50 380,72 C520,98 660,78 780,68 C940,55 1040,90 1180,74 C1300,60 1380,52 1440,64 L1440,120 L0,120Z"
+			fill="url(#snow-front)"
+		/>
+	</svg>
+
+	<!-- Gift Boxes beside the left tree -->
+	<svg class="absolute bottom-7 left-28 h-12 w-auto sm:left-52 sm:h-16" viewBox="0 0 90 60" fill="none">
+		<rect x="4" y="22" width="36" height="34" rx="3" fill="#B91C1C" />
+		<path d="M22 22 V56 M4 36 H40" stroke="#FBBF24" stroke-width="4" />
+		<path d="M22 22 C10 8 6 22 22 22 C38 22 34 8 22 22" stroke="#FBBF24" stroke-width="3" />
+		<rect x="46" y="34" width="28" height="23" rx="3" fill="#15803D" />
+		<path d="M60 34 V57" stroke="#FEF3C7" stroke-width="4" />
+		<path d="M60 34 C50 23 48 34 60 34 C72 34 70 23 60 34" stroke="#FEF3C7" stroke-width="2.5" />
+	</svg>
+
+	<!-- Friendly Snowman beside the right tree -->
+	<svg class="absolute bottom-7 right-52 hidden h-32 w-auto sm:block" viewBox="0 0 100 130" fill="none">
+		<path d="M28 74 L6 58 M13 63 L8 68 M72 74 L94 56 M86 62 L93 65" stroke="#78350F" stroke-width="3" stroke-linecap="round" />
+		<circle cx="50" cy="100" r="28" fill="#F1F8FC" />
+		<circle cx="50" cy="66" r="21" fill="#F8FCFF" />
+		<circle cx="50" cy="36" r="16" fill="#FFFFFF" />
+		<!-- Hat -->
+		<rect x="33" y="21" width="34" height="5" rx="2" fill="#111827" />
+		<rect x="39" y="4" width="22" height="19" rx="2" fill="#111827" />
+		<rect x="39" y="17" width="22" height="5" fill="#B91C1C" />
+		<!-- Face -->
+		<circle cx="44" cy="33" r="2" fill="#111827" />
+		<circle cx="56" cy="33" r="2" fill="#111827" />
+		<path d="M50 37 L66 41 L50 43 Z" fill="#F97316" />
+		<path d="M43 45 Q49 49 56 46" stroke="#111827" stroke-width="1.6" stroke-linecap="round" />
+		<!-- Scarf -->
+		<path d="M35 48 Q50 57 65 48 L66 55 Q50 64 34 55 Z" fill="#DC2626" />
+		<path d="M38 55 L34 74 L43 75 L46 58 Z" fill="#B91C1C" />
+		<!-- Buttons -->
+		<circle cx="50" cy="66" r="2.5" fill="#111827" />
+		<circle cx="50" cy="77" r="2.5" fill="#111827" />
+		<circle cx="50" cy="90" r="2.5" fill="#111827" />
+	</svg>
 
 	<!-- Continuous Optimized Snowfall -->
 	{#each snowflakes as flake (flake.id)}

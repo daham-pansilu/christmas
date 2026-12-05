@@ -25,9 +25,12 @@ function getFirebaseApp() {
 			projectId: FIREBASE_PROJECT_ID,
 			clientEmail: FIREBASE_CLIENT_EMAIL,
 			// .env files keep the key on one line with literal "\n" sequences
-			privateKey: FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
+			// Also tolerate surrounding quotes or a trailing comma pasted from the JSON file
+			privateKey: FIREBASE_PRIVATE_KEY.trim()
+				.replace(/^"|",?$/g, '')
+				.replace(/\\n/g, '\n')
 		}),
-		databaseURL: FIREBASE_DATABASE_URL
+		databaseURL: FIREBASE_DATABASE_URL.trim()
 	});
 }
 
